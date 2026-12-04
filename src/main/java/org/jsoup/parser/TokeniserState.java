@@ -1465,27 +1465,8 @@ enum TokeniserState {
                     t.emitDoctypePending();
                     t.transition(Data);
                     break;
-                case '"':
-                    t.error(this);
-                    // system id empty
-                    t.transition(DoctypeSystemIdentifier_doubleQuoted);
-                    break;
-                case '\'':
-                    t.error(this);
-                    // system id empty
-                    t.transition(DoctypeSystemIdentifier_singleQuoted);
-                    break;
-                case eof:
-                    t.eofError(this);
-                    t.doctypePending.forceQuirks = true;
-                    t.emitDoctypePending();
-                    t.transition(Data);
-                    break;
                 default:
-                    r.unconsume();
-                    t.error(this);
-                    t.doctypePending.forceQuirks = true;
-                    t.transition(BogusDoctype);
+                    handleDoctypeSystemIdentifierStart(this, t, r, c);
             }
         }
     },
@@ -1553,27 +1534,8 @@ enum TokeniserState {
                     t.emitDoctypePending();
                     t.transition(Data);
                     break;
-                case '"':
-                    t.error(this);
-                    // system id empty
-                    t.transition(DoctypeSystemIdentifier_doubleQuoted);
-                    break;
-                case '\'':
-                    t.error(this);
-                    // system id empty
-                    t.transition(DoctypeSystemIdentifier_singleQuoted);
-                    break;
-                case eof:
-                    t.eofError(this);
-                    t.doctypePending.forceQuirks = true;
-                    t.emitDoctypePending();
-                    t.transition(Data);
-                    break;
                 default:
-                    r.unconsume();
-                    t.error(this);
-                    t.doctypePending.forceQuirks = true;
-                    t.transition(BogusDoctype);
+                    handleDoctypeSystemIdentifierStart(this, t, r, c);
             }
         }
     },
@@ -1972,6 +1934,33 @@ enum TokeniserState {
                     subset.append(c);
                     break;
             }
+        }
+    }
+
+    /** Handles the quote, eof, and default cases shared by the doctype system identifier start states. */
+    private static void handleDoctypeSystemIdentifierStart(TokeniserState state, Tokeniser t, CharacterReader r, char c) {
+        switch (c) {
+            case '"':
+                t.error(state);
+                // system id empty
+                t.transition(DoctypeSystemIdentifier_doubleQuoted);
+                break;
+            case '\'':
+                t.error(state);
+                // system id empty
+                t.transition(DoctypeSystemIdentifier_singleQuoted);
+                break;
+            case eof:
+                t.eofError(state);
+                t.doctypePending.forceQuirks = true;
+                t.emitDoctypePending();
+                t.transition(Data);
+                break;
+            default:
+                r.unconsume();
+                t.error(state);
+                t.doctypePending.forceQuirks = true;
+                t.transition(BogusDoctype);
         }
     }
 }
