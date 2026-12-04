@@ -847,51 +847,10 @@ public class HtmlTreeBuilder extends TreeBuilder {
             Element node = last && fragmentParsing ? contextElement : stack.get(pos);
             String name = node != null && isHtmlEl(node) ? node.normalName() : "";
 
-            switch (name) {
-                case "td":
-                case "th":
-                    if (!last) {
-                        transition(HtmlTreeBuilderState.InCell);
-                        break LOOP;
-                    }
-                    break;
-                case "tr":
-                    transition(HtmlTreeBuilderState.InRow);
-                    break LOOP;
-                case "tbody":
-                case "thead":
-                case "tfoot":
-                    transition(HtmlTreeBuilderState.InTableBody);
-                    break LOOP;
-                case "caption":
-                    transition(HtmlTreeBuilderState.InCaption);
-                    break LOOP;
-                case "colgroup":
-                    transition(HtmlTreeBuilderState.InColumnGroup);
-                    break LOOP;
-                case "table":
-                    transition(HtmlTreeBuilderState.InTable);
-                    break LOOP;
-                case "template":
-                    HtmlTreeBuilderState tmplState = currentTemplateMode();
-                    Validate.notNull(tmplState, "Bug: no template insertion mode on stack!");
-                    transition(tmplState);
-                    break LOOP;
-                case "head":
-                    if (!last) {
-                        transition(HtmlTreeBuilderState.InHead);
-                        break LOOP;
-                    }
-                    break;
-                case "body":
-                    transition(HtmlTreeBuilderState.InBody);
-                    break LOOP;
-                case "frameset":
-                    transition(HtmlTreeBuilderState.InFrameset);
-                    break LOOP;
-                case "html":
-                    transition(headElement == null ? HtmlTreeBuilderState.BeforeHead : HtmlTreeBuilderState.AfterHead);
-                    break LOOP;
+            HtmlTreeBuilderState target = insertionModeForElement(name, last);
+            if (target != null) {
+                transition(target);
+                break LOOP;
             }
             if (last) {
                 transition(HtmlTreeBuilderState.InBody);
@@ -899,6 +858,46 @@ public class HtmlTreeBuilder extends TreeBuilder {
             }
         }
         return state != origState;
+    }
+
+    /** Gets the insertion mode to transition to for the named element, or null if no transition should occur. */
+    private @Nullable HtmlTreeBuilderState insertionModeForElement(String name, boolean last) {
+        switch (name) {
+            case "td":
+            case "th":
+                if (!last) {
+                    return HtmlTreeBuilderState.InCell;
+                }
+                break;
+            case "tr":
+                return HtmlTreeBuilderState.InRow;
+            case "tbody":
+            case "thead":
+            case "tfoot":
+                return HtmlTreeBuilderState.InTableBody;
+            case "caption":
+                return HtmlTreeBuilderState.InCaption;
+            case "colgroup":
+                return HtmlTreeBuilderState.InColumnGroup;
+            case "table":
+                return HtmlTreeBuilderState.InTable;
+            case "template":
+                HtmlTreeBuilderState tmplState = currentTemplateMode();
+                Validate.notNull(tmplState, "Bug: no template insertion mode on stack!");
+                return tmplState;
+            case "head":
+                if (!last) {
+                    return HtmlTreeBuilderState.InHead;
+                }
+                break;
+            case "body":
+                return HtmlTreeBuilderState.InBody;
+            case "frameset":
+                return HtmlTreeBuilderState.InFrameset;
+            case "html":
+                return headElement == null ? HtmlTreeBuilderState.BeforeHead : HtmlTreeBuilderState.AfterHead;
+        }
+        return null;
     }
 
     /** Places the body back onto the stack and moves to InBody, for cases in AfterBody / AfterAfterBody when more content comes */
